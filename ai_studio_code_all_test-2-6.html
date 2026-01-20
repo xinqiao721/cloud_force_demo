@@ -1,0 +1,1315 @@
+--- START OF FILE text/html ---
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrated Experience - Cloudforce Gamania</title>
+    
+    <!-- 引入必要的函式庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- 補上 Lucide 圖標庫 (修復卡住的核心原因) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- 補上 Tailwind CSS (修復導航與頁尾排版) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* --- 1. 基礎設定與配色 (整合自兩份文件) --- */
+        :root {
+            --bg-color: #ffffff;
+            --card-bg: #f9f9f9;     
+            --border-color: #e0e0e0;
+            --text-color: #1a1a1a;
+            --sub-text: #666666;
+            --beam-color: #00b2e3;
+            --accent-color: #ff6400;
+            --spotlight-color: rgba(0, 178, 227, 0.12); 
+            --beam-width: 2px;
+            --container-max-width: 1400px;
+            --hover-fill: #f5f5f5;
+            --sol-primary-blue: #0078d4;
+            --sol-spotlight: rgba(0, 120, 212, 0.06);      
+            --text-dark: #1a1a1a;
+            --bg-main: #ffffff;
+            --text-main: #0f172a;
+            --brand-blue: #00b2e3;
+            --brand-blue-hover: #0096bf; /* 稍微深一點點的藍用於按鈕 Hover */
+        }
+
+        @property --angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* 導航選單互動樣式 */
+        .nav-item:hover .mega-menu {
+            display: block;
+            animation: menuEnter 0.2s ease-out;
+        }
+        
+        .mega-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding-top: 12px;
+            z-index: 60;
+        }
+
+        @keyframes menuEnter {
+            from { opacity: 0; transform: translate(-50%, 10px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        /* 自定義按鈕樣式 */
+        .btn-subscribe {
+            background-color: var(--brand-blue);
+            color: white;
+            transition: all 0.2s;
+            font-weight: 700;
+            font-size: 0.75rem;
+            height: 2.25rem;
+            padding: 0 1rem;
+            border-radius: 0.375rem;
+        }
+        .btn-subscribe:hover { background-color: var(--brand-blue-hover); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        /* --- Loader Screen --- */
+        #loader-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #ffffff; z-index: 9999; display: flex;
+            justify-content: center; align-items: center; color: var(--beam-color);
+            font-size: 1.2rem; letter-spacing: 2px;
+        }
+
+        /* --- Hero Section --- */
+        #hero-wrapper {
+            position: relative; 
+            width: 100%; 
+            height: 100vh;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            background-color: var(--bg-color);
+            overflow: hidden;
+        }
+        
+        #source-video { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            object-fit: cover; z-index: 0; opacity: 1; pointer-events: none;
+        }
+
+        .hero-overlay { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(255, 255, 255, 0.1); 
+            z-index: 1; 
+        }
+
+        .content-container { 
+            position: relative; 
+            z-index: 10; 
+            text-align: center; 
+        }
+        
+        .gradient-text-reveal {
+            font-size: 8rem; font-weight: 700; line-height: 1.1; color: var(--text-dark);
+            background: linear-gradient(110deg, #1a1a1a 40%, var(--beam-color) 50%, #1a1a1a 60%);
+            background-size: 250% 100%; background-position: 100% 0%; background-clip: text;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+            opacity: 0; transform: translateY(40px);
+        }
+
+        .gradient-text-reveal.in-view { 
+            opacity: 1; 
+            transform: translateY(0); 
+            animation: shine-finish 2.5s cubic-bezier(0.19, 1, 0.22, 1) forwards 0.3s; 
+            transition: opacity 1.2s ease, transform 1.2s ease;
+        }
+
+        @keyframes shine-finish { 
+            0% { background-position: 100% 0%; } 
+            100% { background-position: -50% 0%; -webkit-text-fill-color: inherit; } 
+        }
+
+        /* --- New: Focused Carousel Section (Modified to White Base) --- */
+        .horizontal-section {
+            height: 400vh;
+            position: relative;
+            background-color: #ffffff; /* 改為白底 */
+        }
+
+        .sticky-wrapper {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+        }
+
+        .track-carousel {
+            display: flex;
+            gap: 6vw;
+            padding-left: 50vw; 
+            width: max-content;
+            will-change: transform;
+        }
+
+        .project-card {
+            width: 60vw; 
+            height: 70vh;
+            border-radius: 30px;
+            overflow: hidden;
+            display: flex;
+            flex-shrink: 0;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1); /* 淺色背景用較輕的陰影 */
+            transition: transform 0.1s linear, filter 0.1s linear;
+            background: #fff;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-left-alfred {
+            width: 45%;
+            background-color: #f6f6f6;
+            color: #111;
+            padding: 50px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .logo-alfred { font-size: 2rem; font-weight: 800; letter-spacing: -1px; display: flex; align-items: center; }
+        .logo-alfred span { font-weight: 400; font-size: 1rem; margin-left: 5px; position: relative; top: -5px; }
+        .desc-alfred { font-size: 1.2rem; line-height: 1.5; color: #222; max-width: 95%; }
+
+        .card-right-alfred {
+            width: 55%;
+            background-color: #0c0c7a;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .grid-pattern {
+            position: absolute; width: 100%; height: 100%;
+            background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 80px 80px;
+        }
+
+        .phone-mockup {
+            width: 280px; height: 580px; background: #fff; border-radius: 40px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.3); border: 8px solid #f2f2f2;
+            overflow: hidden; display: flex; flex-direction: column; position: relative;
+            transform: translateY(10%) rotate(-2deg);
+        }
+
+        .card-music { background: #111; width: 60vw; height: 70vh; border-radius: 30px; position: relative; overflow: hidden; }
+        .card-music img { width: 100%; height: 100%; object-fit: cover; opacity: 0.7; }
+        .card-resee { background: #f0f0f0; width: 60vw; height: 70vh; border-radius: 30px; display: flex; align-items: center; justify-content: center; }
+        .resee-text { font-family: serif; font-size: 4rem; color: #111; font-weight: bold; }
+
+        /* --- Section: Services --- */
+        .entrance-wrap { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding-bottom: 100px; padding-top: 100px; }
+        .glass-container {
+            width: 85%; max-width: var(--container-max-width); padding: 80px 40px;
+            background-color: rgba(255, 255, 255, 0.8); backdrop-filter: blur(15px);
+            border: 1px solid var(--border-color); border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); display: flex; flex-direction: column; align-items: center;
+            opacity: 1; transform: translateY(0);
+        }
+        .header h1 { font-size: 3rem; font-weight: 700; margin-bottom: 40px; letter-spacing: -1px; }
+        
+        .tabs, .sol-tabs { display: flex; gap: 10px; margin-bottom: 50px; background: #eee; padding: 6px; border-radius: 50px; justify-content: center; }
+        .tab-btn, .sol-tab-btn { background: transparent; border: none; color: #777; padding: 12px 28px; border-radius: 40px; cursor: pointer; font-size: 1rem; font-weight: 600; transition: all 0.3s ease; }
+        .tab-btn.active, .sol-tab-btn.active { background-color: var(--beam-color); color: #fff; }
+
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; width: 100%; transition: opacity 0.4s ease, transform 0.4s ease; }
+        
+        .card { position: relative; border-radius: 20px; height: 340px; cursor: pointer; overflow: hidden; }
+        .border-beam {
+            position: absolute; inset: 0; border-radius: inherit; z-index: 1; 
+            background: conic-gradient(from var(--angle) at 50% 50%, transparent 0%, transparent 70%, var(--beam-color) 90%, transparent 100%);
+            opacity: 0; 
+        }
+        .card:hover .border-beam { animation: border-run 1.5s linear infinite; opacity: 1; }
+        @keyframes border-run { 0% { --angle: 0deg; } 100% { --angle: 360deg; } }
+        
+        .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--border-color); z-index: 0; }
+        
+        .card-inner { 
+            position: absolute; inset: var(--beam-width); background-color: var(--card-bg); border-radius: 18px; z-index: 2; overflow: hidden; 
+            display: flex; flex-direction: column; padding: 32px; transition: background-color 0.3s;
+        }
+        .card-inner::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 3; background: radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), var(--spotlight-color), transparent 40%); opacity: 0; transition: opacity 0.5s ease; pointer-events: none; }
+        .card:hover .card-inner::before { opacity: 1; }
+        
+        .card-image { font-size: 2rem; margin-bottom: 24px; }
+        .card-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 12px; color: var(--text-color); }
+        .card-desc { font-size: 1rem; color: var(--sub-text); line-height: 1.6; margin-bottom: auto; }
+
+        .card-arrow {
+            position: absolute; bottom: 30px; right: 30px; width: 44px; height: 44px;
+            background-color: transparent; border: 1.5px solid var(--border-color);
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            transition: all 0.4s cubic-bezier(0.2, 1, 0.3, 1); z-index: 4;
+        }
+        .card-arrow svg { width: 20px; height: 20px; stroke: var(--text-color); stroke-width: 2.5; fill: none; transition: all 0.4s ease; }
+        .card:hover .card-arrow { background-color: var(--beam-color); border-color: var(--beam-color); transform: translate(-5px, -5px); }
+        .card:hover .card-arrow svg { stroke: #fff; transform: rotate(-45deg); }
+
+        /* --- FAQ --- */
+        .faq-section { width: 85%; max-width: var(--container-max-width); margin: 150px auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 80px; }
+        .faq-left { flex: 0 0 35%; position: sticky; top: 100px; }
+        .faq-left h2 { font-size: 3rem; font-weight: 700; margin: 0 0 25px 0; letter-spacing: -1.5px; line-height: 1.1; }
+        .faq-left p { font-size: 1.1rem; color: var(--sub-text); max-width: 400px; }
+        .faq-right { flex: 1; border-top: 1px solid var(--border-color); }
+        .accordion-item { border-bottom: 1px solid var(--border-color); }
+        .accordion-header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 45px 20px; cursor: pointer; overflow: hidden; }
+        .accordion-header::before { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background-color: var(--hover-fill); z-index: 1; transition: height 0.4s cubic-bezier(0.25, 1, 0.5, 1); }
+        .accordion-header:hover::before { height: 100%; }
+        .faq-title, .faq-trigger { position: relative; z-index: 2; transition: color 0.4s ease; }
+        .faq-title { font-size: 1.45rem; font-weight: 600; }
+        .faq-trigger { display: flex; align-items: center; font-size: 0.9rem; font-weight: 700; color: var(--beam-color); }
+        .faq-trigger svg { margin-left: 12px; width: 18px; height: 18px; stroke: currentColor; transition: transform 0.4s ease; fill: none; }
+        .accordion-item.active .faq-trigger svg { transform: rotate(180deg); }
+        .faq-content-wrapper { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s cubic-bezier(0.25, 1, 0.5, 1); }
+        .accordion-item.active .faq-content-wrapper { grid-template-rows: 1fr; }
+        .faq-inner { overflow: hidden; }
+        .faq-body { padding: 0 20px 50px 20px; font-size: 1.1rem; color: var(--sub-text); line-height: 1.8; }
+
+        /* --- Marquee --- */
+        .marquee-hero { position: relative; width: 100%; height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; perspective: 1000px; background-color: #fff; }
+        .marquee-foreground { position: relative; z-index: 10; text-align: center; pointer-events: none; }
+        .marquee-big-title { font-size: 8rem; font-weight: 800; line-height: 0.9; text-transform: uppercase; letter-spacing: -0.04em; margin: 0; background: linear-gradient(to bottom, var(--text-color) 30%, #999999 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .marquee-subtitle { font-size: 1.2rem; color: var(--sub-text); margin-top: 20px; letter-spacing: 4px; text-transform: uppercase; }
+        .marquee-wrapper { position: absolute; top: 50%; left: 50%; width: 150vw; height: 120px; display: flex; align-items: center; z-index: 1; opacity: 0.6; mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent); }
+        .row-diag-1 { background: rgba(0, 178, 227, 0.03); transform: translate(-50%, -50%) rotate(12deg); }
+        .row-diag-2 { background: rgba(255, 100, 0, 0.02); transform: translate(-50%, -50%) rotate(-12deg); }
+        .marquee-track { display: flex; gap: 60px; width: max-content; }
+        .logo-item { width: 80px; height: 80px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; background: #fff; border-radius: 12px; border: 1px solid var(--border-color); }
+        .logo-item img { width: 60%; height: 60%; object-fit: contain; filter: grayscale(100%) opacity(0.8); }
+        .scroll-left { animation: scrollLeft 30s linear infinite; }
+        .scroll-right { animation: scrollRight 30s linear infinite; }
+        @keyframes scrollLeft { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        @keyframes scrollRight { 0% { transform: translateX(-50%); } 100% { transform: translateX(0); } }
+
+        /* --- Stacking Case --- */
+        .stack-section { position: relative; padding-bottom: 15vh; }
+        .stack-intro { width: 85%; max-width: var(--container-max-width); margin: 0 auto 60px auto; }
+        .stack-intro h2 { font-size: 3.5rem; font-weight: 800; color: var(--text-color); margin-bottom: 10px; }
+        .stack-intro p { font-size: 1.2rem; color: var(--sub-text); }
+        .stack-card { position: sticky; top: 5vh; height: 95vh; width: 100%; display: flex; justify-content: center; align-items: flex-start; transform-origin: center top; will-change: transform, filter; box-sizing: border-box; padding-top: 40px; }
+        .stack-card-inner { width: 85%; max-width: var(--container-max-width); height: 80vh; background-color: #fff; border-radius: 40px 40px 0 0; box-shadow: 0 -20px 50px rgba(0,0,0,0.06); padding: 80px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--border-color); }
+        .stack-number { font-size: 1.2rem; color: var(--accent-color); margin-bottom: 20px; font-family: monospace; font-weight: bold; }
+        .stack-title { font-size: 4.5rem; line-height: 1.1; margin: 0 0 30px 0; font-weight: 800; color: var(--text-color); }
+        .stack-desc { font-size: 1.5rem; line-height: 1.6; color: var(--sub-text); max-width: 800px; margin-bottom: 40px; }
+        .stack-section .cta-button { display: flex; align-items: center; justify-content: center; width: fit-content; padding: 16px 40px; border-radius: 50px; background-color: var(--beam-color); color: #fff; font-size: 1.1rem; font-weight: 700; text-decoration: none; transition: 0.3s; box-shadow: 0 4px 15px rgba(0, 178, 227, 0.2); }
+        .stack-section .cta-button:hover { background-color: var(--accent-color); transform: translateY(-3px); }
+        .stack-section .cta-button svg { margin-left: 10px; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; }
+
+        /* --- News --- */
+        .news-section { width: 85%; max-width: var(--container-max-width); margin: 100px auto 150px auto; }
+        .news-header { margin-bottom: 50px; }
+        .news-header h2 { font-size: 3rem; font-weight: 800; margin: 0; color: var(--text-color); }
+        .news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+        .news-item.card { height: auto; min-height: 620px; display: flex; }
+        .news-item .card-inner { position: relative; inset: auto; margin: var(--beam-width); width: 100%; height: auto; flex: 1; display: flex; flex-direction: column; padding: 24px; }
+        .news-thumb { position: relative; width: calc(100% + 48px); margin: -24px -24px 24px -24px; height: 360px; overflow: hidden; }
+        .news-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+        .news-item:hover .news-thumb img { transform: scale(1.05); }
+        .news-badge { position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); color: #fff; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; gap: 6px; z-index: 5; }
+        .news-card-content { flex: 1; display: flex; flex-direction: column; z-index: 4; }
+        .news-card-title { font-size: 1.4rem; font-weight: 700; line-height: 1.3; margin: 0 0 12px 0; color: var(--text-color); }
+        .news-card-desc { font-size: 1rem; color: var(--sub-text); line-height: 1.6; margin-bottom: 25px; }
+        .news-meta { font-size: 0.85rem; color: #999; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        .news-pills { display: flex; gap: 8px; margin-bottom: 25px; }
+        .news-pill { background: #f2f2f2; color: #666; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .news-read-more { margin-top: auto; display: flex; align-items: center; gap: 6px; color: var(--text-color); font-weight: 700; text-decoration: none; transition: 0.3s; padding-bottom: 5px; }
+        .news-item:hover .news-read-more { color: var(--beam-color); }
+        .news-read-more svg { width: 18px; height: 18px; stroke-width: 2.5; }
+
+        /* --- Solutions --- */
+        .sol-section { display: flex; justify-content: center; align-items: center; padding: 120px 0; background: #fff; }
+        .sol-container { width: 85%; max-width: 1200px; position: relative; padding: 80px 40px; background-color: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px); border-radius: 32px; border: 1px solid var(--border-color); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05); display: flex; flex-direction: column; align-items: center; overflow: hidden; --mouse-x: -1000px; --mouse-y: -1000px; }
+        .sol-container::before { content: ""; position: absolute; inset: 0; z-index: 0; background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), var(--sol-spotlight), transparent 40%); opacity: 0; transition: opacity 0.5s ease; pointer-events: none; }
+        .sol-container:hover::before { opacity: 1; }
+        .sol-header { text-align: center; margin-bottom: 40px; position: relative; z-index: 1; }
+        .sol-header p { color: var(--sub-text); font-size: 0.9rem; margin-bottom: 10px; font-weight: 700; }
+        .sol-header h2 { font-size: 3rem; font-weight: 700; margin: 0; letter-spacing: -1.5px; color: #000; }
+        .sol-content-area { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; z-index: 1; transition: opacity 0.3s ease; }
+        .sol-desc { font-size: 1.15rem; color: #333; margin-bottom: 30px; max-width: 800px; line-height: 1.6; }
+        .sol-cta { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text-color); font-weight: 700; margin-bottom: 50px; transition: 0.3s cubic-bezier(0.2, 1, 0.3, 1); }
+        .sol-cta-arrow { width: 36px; height: 36px; border: 1.5px solid var(--border-color); border-radius: 10px; display: flex; align-items: center; justify-content: center; transition: all 0.4s ease; }
+        .sol-cta-arrow svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.5; fill: none; transition: all 0.4s ease; }
+        .sol-cta:hover { color: var(--beam-color); }
+        .sol-cta:hover .sol-cta-arrow { background-color: var(--beam-color); border-color: var(--beam-color); color: #fff; transform: translate(3px, -3px); }
+        .sol-cta:hover .sol-cta-arrow svg { transform: rotate(-45deg); }
+        .sol-img-container { width: 100%; max-width: 950px; background: #fff; padding: 12px; border-radius: 24px; border: 1px solid #eee; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05); }
+        .sol-img-container img { width: 100%; display: block; border-radius: 14px; object-fit: cover; }
+
+        /* --- Social Section --- */
+        .social-section { padding: 120px 0; background: #fff; display: flex; flex-direction: column; justify-content: center; }
+        .social-header { padding: 0 7.5%; margin-bottom: 40px; }
+        .social-title { font-size: 4rem; font-weight: 800; text-transform: uppercase; line-height: 1; margin: 0; letter-spacing: -1px; }
+        .social-marquee-wrapper { width: 100%; overflow: hidden; display: flex; flex-direction: column; }
+        .social-track { display: flex; width: max-content; gap: 25px; }
+        .social-track:hover { animation-play-state: paused; }
+        .social-item { position: relative; width: 528px; height: 352px; flex-shrink: 0; border-radius: 24px; overflow: hidden; background-color: #000; cursor: pointer; transition: transform 0.5s cubic-bezier(0.2, 1, 0.3, 1); }
+        .social-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s ease; }
+        .social-item::before { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 40%, transparent 100%); z-index: 1; opacity: 0.8; transition: opacity 0.4s ease; }
+        .social-item:hover::before { opacity: 1; }
+        .social-tag { position: absolute; top: 25px; left: 25px; background: rgba(240, 240, 240, 0.95); color: #1a1a1a; padding: 7px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; z-index: 3; }
+        .social-info { position: absolute; bottom: 30px; left: 30px; right: 70px; z-index: 3; color: #ffffff; }
+        .social-card-title { font-size: 1.28rem; font-weight: 700; line-height: 1.4; margin: 0; transform: translateY(5px); transition: transform 0.4s ease; }
+        .social-card-cta { position: absolute; bottom: 30px; right: 30px; z-index: 3; transition: all 0.4s ease; display: flex; align-items: center; justify-content: center; }
+        .social-card-cta svg { width: 32px; height: 32px; fill: none; stroke: #ffffff; stroke-width: 2; }
+        .social-item:hover { transform: scale(0.98); }
+        .social-item:hover img { transform: scale(1.1); }
+        .social-item:hover .social-card-title { transform: translateY(0); }
+        .social-item:hover .social-card-cta { transform: translate(5px, -5px); }
+        .social-item:hover .social-card-cta svg { transform: rotate(-45deg); }
+        .social-scroll-left { animation: socialScrollLeft 62.5s linear infinite; }
+        @keyframes socialScrollLeft { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        .footer { height: 30vh; display: flex; justify-content: center; align-items: center; background: #fff; border-top: 1px solid var(--border-color); }
+
+        /* Responsive */
+        @media (max-width: 1024px) { .grid, .news-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) {
+            .gradient-text-reveal { font-size: 3.5rem; }
+            .grid, .news-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 2.2rem; }
+            .social-title { font-size: 2.5rem; }
+            .marquee-big-title { font-size: 4rem; }
+            .stack-title { font-size: 2.5rem; }
+            .project-card { width: 85vw; height: 60vh; flex-direction: column; }
+            .card-left-alfred, .card-right-alfred { width: 100%; height: 50%; padding: 20px; }
+            .phone-mockup { width: 180px; height: 300px; transform: rotate(0) translateY(10px); }
+        }
+        /* --- 新增：滑鼠跟隨光暈 (Mouse Spotlight) --- */
+        /* --- 優化後的滑鼠跟隨光暈 --- */
+        #mouse-glow {
+            position: fixed;
+            top: 0; 
+            left: 0;
+            width: 600px; 
+            height: 600px;
+            /* 1. 調整顏色：讓它在白底上也能顯現，改用較明顯的藍色徑向漸變 */
+            background: radial-gradient(circle, rgba(0, 178, 227, 0.2) 0%, rgba(0, 178, 227, 0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            /* 2. 提高層級：確保在所有內容、卡片、背景之上 */
+            z-index: 9999; 
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s ease;
+            opacity: 0;
+            /* 3. 關鍵修正：在白底頁面，取消 screen 改用 normal 或 multiply */
+            mix-blend-mode: multiply; 
+        }
+        /* --- 動態互動光暈粒子 --- */
+        .particle-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+            background: #ffffff;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.05; /* 平時淡淡的 */
+            will-change: transform;
+            /* 關鍵：混合模式，滑動重疊時會產生色彩變幻 */
+            mix-blend-mode: difference; 
+            transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s;
+        }
+
+        .particle-blue {
+            background: var(--beam-color);
+            width: 450px;
+            height: 450px;
+            top: 15%;
+            left: 10%;
+        }
+
+        .particle-orange {
+            background: var(--accent-color);
+            width: 400px;
+            height: 400px;
+            bottom: 15%;
+            right: 10%;
+        }
+
+        .particle-blue-small {
+            background: var(--beam-color);
+            width: 300px;
+            height: 300px;
+            top: 50%;
+            left: 45%;
+        }
+
+        /* 讓原本的滑鼠光暈也能參與混合 */
+        #mouse-glow {
+            mix-blend-mode: screen; /* 讓滑鼠光暈與粒子重疊時產生亮點 */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 滑鼠跟隨光暈 -->
+    <div id="mouse-glow"></div>
+
+    <!-- 動態光暈粒子背景層 -->
+    <div class="particle-bg">
+        <div class="particle particle-item particle-blue"></div>
+        <div class="particle particle-item particle-orange"></div>
+        <div class="particle particle-item particle-blue-small"></div>
+    </div>
+
+    <div id="loader-screen">LOADING</div>
+
+    <!-- ================= HEADER (白色主題) ================= -->
+    <nav class="fixed top-0 left-0 right-0 z-50 border-b border-slate-200 bg-white/80 backdrop-blur-md">
+        <div class="container mx-auto px-6 h-20 flex items-center justify-between max-w-7xl">
+            
+            <div class="flex items-center gap-6">
+                <!-- Logo -->
+                <a href="#" class="flex items-center gap-2">
+                    <img src="assets/logo.png" alt="Gamania CloudForce" class="h-8">
+                </a>
+
+                <!-- Desktop Navigation -->
+                <div class="hidden xl:flex items-center gap-2">
+                    
+                    <!-- 最新消息 Mega Menu -->
+                    <div class="relative nav-item group">
+                        <button class="flex items-center gap-1 text-slate-600 hover:text-[#00b2e3] py-7 px-4 transition-colors text-sm font-medium">
+                            最新消息 <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-hover:rotate-180"></i>
+                        </button>
+                        <div class="mega-menu w-[500px]">
+                            <div class="bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden grid grid-cols-[0.75fr_1fr] p-4 gap-3">
+                                <a href="#" class="bg-slate-50 p-6 flex flex-col justify-end rounded-lg hover:bg-slate-100 transition-colors group/news">
+                                    <i data-lucide="zap" class="text-[#00b2e3] mb-4 w-6 h-6"></i>
+                                    <div class="text-lg font-medium text-slate-900 mb-2 text-[#00b2e3]">CloudForce News</div>
+                                    <p class="text-sm text-slate-500 leading-tight">掌握最新的雲端技術趨勢與資安動態</p>
+                                </a>
+                                <ul class="space-y-1">
+                                    <li><a href="#" class="block p-3 rounded-lg hover:bg-slate-50 transition-colors group"><span class="text-slate-800 block text-sm font-medium group-hover:text-[#00b2e3]">技術文章</span><span class="text-xs text-slate-500">深入探討雲端架構與實戰</span></a></li>
+                                    <li><a href="#" class="block p-3 rounded-lg hover:bg-slate-50 transition-colors group"><span class="text-slate-800 block text-sm font-medium group-hover:text-[#00b2e3]">新聞稿</span><span class="text-xs text-slate-500">重大里程碑發布</span></a></li>
+                                    <li><a href="#" class="block p-3 rounded-lg hover:bg-slate-50 transition-colors group"><span class="text-slate-800 block text-sm font-medium group-hover:text-[#00b2e3]">近期活動</span><span class="text-xs text-slate-500">研討會與教育訓練</span></a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 解決方案 Mega Menu -->
+                    <div class="relative nav-item group">
+                        <button class="flex items-center gap-1 text-slate-600 hover:text-[#00b2e3] py-7 px-4 transition-colors text-sm font-medium">
+                            解決方案 <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-hover:rotate-180"></i>
+                        </button>
+                        <div class="mega-menu w-[90vw] max-w-[1000px]">
+                            <div class="bg-white border border-slate-200 rounded-xl shadow-2xl p-8">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                                    <!-- Infrastructure -->
+                                    <div>
+                                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 pl-3">雲端基礎架構</h4>
+                                        <div class="space-y-2">
+                                            <a href="#" class="flex gap-4 p-3 rounded-xl hover:bg-slate-50 group transition-colors">
+                                                <div class="w-10 h-10 shrink-0 flex items-center justify-center bg-white border border-slate-200 rounded-lg group-hover:border-[#00b2e3] text-slate-400 group-hover:text-[#00b2e3] transition-colors"><i data-lucide="cloud" class="w-5 h-5"></i></div>
+                                                <div><div class="text-sm font-medium text-slate-800 group-hover:text-[#00b2e3]">雲端平台</div><p class="text-xs text-slate-500 leading-snug mt-1">各大公有雲服務代理與支援</p></div>
+                                            </a>
+                                            <a href="#" class="flex gap-4 p-3 rounded-xl hover:bg-slate-50 group transition-colors">
+                                                <div class="w-10 h-10 shrink-0 flex items-center justify-center bg-white border border-slate-200 rounded-lg group-hover:border-[#00b2e3] text-slate-400 group-hover:text-[#00b2e3] transition-colors"><i data-lucide="server" class="w-5 h-5"></i></div>
+                                                <div><div class="text-sm font-medium text-slate-800 group-hover:text-[#00b2e3]">機房託管</div><p class="text-xs text-slate-500 leading-snug mt-1">高可用性實體機房託管</p></div>
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <!-- Security -->
+                                    <div>
+                                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 pl-3">資訊安全服務</h4>
+                                        <div class="space-y-2">
+                                            <a href="#" class="flex gap-4 p-3 rounded-xl hover:bg-slate-50 group transition-colors">
+                                                <div class="w-10 h-10 shrink-0 flex items-center justify-center bg-white border border-slate-200 rounded-lg group-hover:border-[#00b2e3] text-slate-400 group-hover:text-[#00b2e3] transition-colors"><i data-lucide="scan-line" class="w-5 h-5"></i></div>
+                                                <div><div class="text-sm font-medium text-slate-800 group-hover:text-[#00b2e3]">資安檢測</div><p class="text-xs text-slate-500 leading-snug mt-1">弱點掃描與滲透測試</p></div>
+                                            </a>
+                                            <a href="#" class="flex gap-4 p-3 rounded-xl hover:bg-slate-50 group transition-colors">
+                                                <div class="w-10 h-10 shrink-0 flex items-center justify-center bg-white border border-slate-200 rounded-lg group-hover:border-[#00b2e3] text-slate-400 group-hover:text-[#00b2e3] transition-colors"><i data-lucide="eye" class="w-5 h-5"></i></div>
+                                                <div><div class="text-sm font-medium text-slate-800 group-hover:text-[#00b2e3]">SOC 監控中心</div><p class="text-xs text-slate-500 leading-snug mt-1">7x24 全天候資安監控</p></div>
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <!-- Products -->
+                                    <div>
+                                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 pl-3">應用與產品</h4>
+                                        <div class="space-y-2">
+                                            <a href="#" class="flex gap-4 p-3 rounded-xl hover:bg-slate-50 group transition-colors">
+                                                <div class="w-10 h-10 shrink-0 flex items-center justify-center bg-white border border-slate-200 rounded-lg group-hover:border-[#00b2e3] text-slate-400 group-hover:text-[#00b2e3] transition-colors"><i data-lucide="save" class="w-5 h-5"></i></div>
+                                                <div><div class="text-sm font-medium text-slate-800 group-hover:text-[#00b2e3]">雲端備份</div><p class="text-xs text-slate-500 leading-snug mt-1">Veeam 資料完整備份方案</p></div>
+                                            </a>
+                                            <a href="#" class="flex gap-4 p-3 rounded-xl hover:bg-slate-50 group transition-colors">
+                                                <div class="w-10 h-10 shrink-0 flex items-center justify-center bg-white border border-slate-200 rounded-lg group-hover:border-[#00b2e3] text-slate-400 group-hover:text-[#00b2e3] transition-colors"><i data-lucide="briefcase" class="w-5 h-5"></i></div>
+                                                <div><div class="text-sm font-medium text-slate-800 group-hover:text-[#00b2e3]">CMSP 託管服務</div><p class="text-xs text-slate-500 leading-snug mt-1">一站式雲端管理服務</p></div>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="#partners" class="text-slate-600 hover:text-[#00b2e3] px-4 py-7 text-sm font-medium transition-colors">合作客戶</a>
+                    <a href="#government" class="text-slate-600 hover:text-[#00b2e3] px-4 py-7 text-sm font-medium transition-colors">政府採購</a>
+                    <a href="#about" class="text-slate-600 hover:text-[#00b2e3] px-4 py-7 text-sm font-medium transition-colors">關於雲力橘子</a>
+                    <a href="#contact" class="text-slate-600 hover:text-[#00b2e3] px-4 py-7 text-sm font-medium transition-colors">聯絡我們</a>
+                </div>
+            </div>
+
+            <!-- Right Actions -->
+            <div class="hidden md:flex items-center gap-3">
+                <button class="btn-subscribe uppercase tracking-tighter">訂閱 SaaS 服務</button>
+                <button class="w-10 h-10 flex items-center justify-center text-slate-600 hover:text-[#00b2e3] hover:bg-slate-100 rounded-full transition-colors"><i data-lucide="globe" class="w-5 h-5"></i></button>
+                <button onclick="toggleSearch(true)" class="w-10 h-10 flex items-center justify-center text-slate-600 hover:text-[#00b2e3] hover:bg-slate-100 rounded-full transition-colors"><i data-lucide="search" class="w-5 h-5"></i></button>
+            </div>
+
+            <!-- Mobile Toggle -->
+            <button class="xl:hidden text-slate-600 p-2" onclick="toggleMobileMenu()"><i data-lucide="menu" id="mobile-icon"></i></button>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden xl:hidden border-t border-slate-200 bg-white p-6 absolute top-20 left-0 right-0 shadow-2xl h-[calc(100vh-80px)] overflow-y-auto">
+            <div class="flex flex-col gap-5 text-slate-600">
+                <div class="border-b border-slate-100 pb-2">
+                    <div class="text-xs uppercase tracking-widest text-slate-400 mb-4 font-bold">Navigation</div>
+                    <a href="#" class="block text-lg py-2 text-slate-900 font-medium">最新消息</a>
+                    <a href="#" class="block text-lg py-2 text-slate-900 font-medium text-[#00b2e3]">解決方案</a>
+                    <a href="#" class="block text-lg py-2 text-slate-900 font-medium">合作客戶</a>
+                    <a href="#" class="block text-lg py-2 text-slate-900 font-medium">關於我們</a>
+                </div>
+                <button class="w-full bg-[#00b2e3] text-white py-4 rounded-lg font-bold text-sm">訂閱 SaaS 服務</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Search Overlay -->
+    <div id="search-overlay" class="hidden fixed inset-0 z-[100] bg-white/95 backdrop-blur-lg flex-col items-center justify-center p-6">
+        <button onclick="toggleSearch(false)" class="absolute top-8 right-8 text-slate-400 hover:text-slate-900 transition-colors"><i data-lucide="x" class="w-10 h-10"></i></button>
+        <div class="w-full max-w-4xl">
+            <div class="relative border-b border-slate-200 pb-4 mb-12">
+                <input type="text" class="w-full bg-transparent text-4xl md:text-6xl font-light text-slate-900 outline-none placeholder:text-slate-200" placeholder="Type to search...">
+                <i data-lucide="search" class="absolute right-0 bottom-6 w-8 h-8 text-slate-300"></i>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-12 text-slate-600">
+                <div><h4 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-6 font-bold">Popular</h4>
+                    <ul class="space-y-4 text-sm font-medium">
+                        <li><a href="#" class="hover:text-[#00b2e3]">Cloud Migration</a></li>
+                        <li><a href="#" class="hover:text-[#00b2e3]">Zero Trust Security</a></li>
+                        <li><a href="#" class="hover:text-[#00b2e3]">DDoS Protection</a></li>
+                    </ul>
+                </div>
+                <div><h4 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-6 font-bold">Quick Links</h4>
+                    <ul class="space-y-4 text-sm font-medium"><li><a href="#" class="hover:text-[#00b2e3]">Latest News</a></li><li><a href="#" class="hover:text-[#00b2e3]">Contact Support</a></li></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. Hero Section -->
+    <section id="hero-wrapper">
+        <div class="hero-overlay"></div>
+        <video id="source-video" autoplay muted loop playsinline>
+            <source src="hero section.mp4" type="video/mp4">
+        </video>
+        <div class="content-container">
+            <h1 class="gradient-text-reveal">Your Best IT Partner.</h1>
+        </div>
+    </section>
+
+    <!-- 2. Focused Carousel (Merged from 0109-5) -->
+    <section class="horizontal-section" id="carousel-scroll-target">
+        <div class="sticky-wrapper">
+            <div class="track-carousel" id="carousel-track">
+                <!-- Card 1: Music -->
+                <div class="project-card card-music">
+                    <img src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop" alt="Music App">
+                    <div style="position:absolute; bottom: 30px; left: 30px; color: #fff;">
+                        <h2 style="font-size: 2.5rem; margin:0;">Cloud Audio AI</h2>
+                    </div>
+                </div>
+
+                <!-- Card 2: Alfred AI -->
+                <div class="project-card">
+                    <div class="card-left-alfred">
+                        <div class="logo-alfred">alfred <span>ai</span></div>
+                        <div class="desc-alfred">
+                            與 Cloudforce 合作，Alfred-Eyes 重新定義零售安防：透過 AI 預測行為，打造安心且高效的商業體驗。
+                        </div>
+                        <div style="text-align: right; color: #999; font-weight: 700;">ALFRED</div>
+                    </div>
+                    <div class="card-right-alfred">
+                        <div class="grid-pattern"></div>
+                        <div class="phone-mockup">
+                            <div style="padding: 15px 20px; display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: bold; color: #000;">
+                                <span>9:41</span><span>📶 🔋</span>
+                            </div>
+                            <div style="padding: 10px 20px; display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 0.9rem; color: #000; border-bottom: 1px solid #eee;">
+                                <span>←</span><span>管理團隊</span>
+                            </div>
+                            <div style="padding: 30px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1;">
+                                <div style="font-size: 1.2rem; font-weight: 800; margin-bottom: 5px; color: #000;">邀請加入團隊</div>
+                                <div style="width: 150px; height: 150px; background: #eee; margin: 20px 0; border: 4px solid #fff; outline: 1px solid #ddd;"></div>
+                                <div style="width: 100%; text-align: left; font-size: 0.8rem; color: #000;">
+                                    <p>1. 掃描 QR Code</p>
+                                    <p>2. 下載 Alfred APP</p>
+                                    <p>3. 立即開始監控</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: ReSee -->
+                <div class="project-card card-resee">
+                    <div class="resee-text">NEXT<br>GEN</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Services Section -->
+    <section class="entrance-wrap">
+        <div class="glass-container">
+            <div class="header"><h1>探索我們的服務</h1></div>
+            <div class="tabs">
+                <button class="tab-btn active" data-filter="datacenter">機房託管</button>
+                <button class="tab-btn" data-filter="security">資安服務</button>
+                <button class="tab-btn" data-filter="cloud">雲端平台</button>
+            </div>
+            <div class="grid" id="service-grid"></div>
+        </div>
+    </section>
+
+    <!-- 4. FAQ Section -->
+    <section class="faq-section">
+        <div class="faq-left">
+            <h2>為什麼選擇<br>雲力橘子？</h2>
+            <p>我們提供最全面且廣泛採用的雲端技術，透過深厚的產業經驗，與您一起開拓數位轉型的新局。</p>
+        </div>
+        <div class="faq-right">
+            <div class="accordion-item">
+                <div class="accordion-header">
+                    <span class="faq-title">快速採用業界首創的全新創新技術</span>
+                    <span class="faq-trigger">查看詳情
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9L12 15L18 9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                </div>
+                <div class="faq-content-wrapper"><div class="faq-inner"><div class="faq-body">我們致力於提供業界領先的雲端功能，幫助企業快速洞察趨勢。</div></div></div>
+            </div>
+            <div class="accordion-item">
+                <div class="accordion-header">
+                    <span class="faq-title">最安全的雲端環境與隱私保護</span>
+                    <span class="faq-trigger">查看詳情
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9L12 15L18 9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                </div>
+                <div class="faq-content-wrapper"><div class="faq-inner"><div class="faq-body">安全性是我們架構設計的核心，確保企業敏感資訊受到最高等級保護。</div></div></div>
+            </div>
+            <div class="accordion-item">
+                <div class="accordion-header">
+                    <span class="faq-title">混合雲與全球化部署優勢</span>
+                    <span class="faq-trigger">查看詳情
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9L12 15L18 9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                </div>
+                <div class="faq-content-wrapper"><div class="faq-inner"><div class="faq-body">不論您的業務在何處，我們都能透過全球節點提供低延遲的雲端體驗。</div></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Marquee Hero (Partners) -->
+    <section class="marquee-hero" id="marquee-section">
+        <div class="marquee-wrapper row-diag-1"><div class="marquee-track scroll-left" id="track-1"></div></div>
+        <div class="marquee-wrapper row-diag-2"><div class="marquee-track scroll-right" id="track-2"></div></div>
+        <div class="marquee-foreground">
+            <h1 class="marquee-big-title">我們的<br>合作夥伴</h1>
+            <div class="marquee-subtitle">服務包含遊戲、雲端平台、金融等多種產業。</div>
+        </div>
+    </section>
+
+    <!-- 6. Stacking Case Section -->
+    <section class="stack-section">
+        <div class="stack-intro">
+            <h2>成功案例</h2>
+            <p>Cloudforce Gamania 協助各產業領導品牌實現雲端轉型。</p>
+        </div>
+        <div class="stack-card">
+            <div class="stack-card-inner">
+                <div class="stack-number">CASE 01 / GAMING</div>
+                <h2 class="stack-title">橘子集團<br>數位轉型領航者</h2>
+                <p class="stack-desc">透過 Alibaba Cloud CEN 實現跨地域網路的高效互聯，支撐海量玩家湧入。</p>
+                <a href="#" class="cta-button">了解更多<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            </div>
+        </div>
+        <div class="stack-card">
+            <div class="stack-card-inner">
+                <div class="stack-number">CASE 02 / MEDIA</div>
+                <h2 class="stack-title">今日新聞<br>應對海量瞬時流量</h2>
+                <p class="stack-desc">利用 CDN 加速與彈性伸縮服務，解決重大新聞事件引發的爆炸性流量。</p>
+                <a href="#" class="cta-button">了解更多<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            </div>
+        </div>
+        <div class="stack-card">
+            <div class="stack-card-inner">
+                <div class="stack-number">CASE 03 / E-COMMERCE</div>
+                <h2 class="stack-title">有閑購物<br>極致安全的電商體驗</h2>
+                <p class="stack-desc">導入自動化資安監控與防護，確保促銷活動期間系統穩定運作無虞。</p>
+                <a href="#" class="cta-button">了解更多<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. News Section -->
+    <section class="news-section">
+        <div class="news-header">
+            <h2>最新消息</h2>
+            <p>掌握雲端轉型與 AI 技術的最新動態。</p>
+        </div>
+        <div class="news-grid" id="news-grid-main">
+            <!-- News items remain the same -->
+            <div class="card news-item">
+                <div class="border-beam"></div>
+                <div class="card-inner">
+                    <div class="news-thumb">
+                        <div class="news-badge">Insights</div>
+                        <img src="https://images.unsplash.com/photo-1639322537228-f710d846310a?auto=format&fit=crop&w=600&q=80" alt="News">
+                    </div>
+                    <div class="news-card-content">
+                        <h3 class="news-card-title">停止為了修正 CSS 而購買 Mac 電腦</h3>
+                        <p class="news-card-desc">探索如何在 Windows 或 Linux 環境下高效調教 Safari 瀏覽器的相容性問題。</p>
+                        <div class="news-meta"><span>2025年12月15日</span></div>
+                        <div class="news-pills"><span class="news-pill">webdev</span><span class="news-pill">safari</span></div>
+                        <a href="#" class="news-read-more">查看更多 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>
+                    </div>
+                </div>
+            </div>
+            <div class="card news-item">
+                <div class="border-beam"></div>
+                <div class="card-inner">
+                    <div class="news-thumb">
+                        <div class="news-badge">Tech</div>
+                        <img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=600&q=80" alt="News">
+                    </div>
+                    <div class="news-card-content">
+                        <h3 class="news-card-title">利用 AI 在 4 小時內建構企業級網站</h3>
+                        <p class="news-card-desc">運用 Cursor 與最新 AI 插件，大幅縮短開發週期並保持代碼品質。</p>
+                        <div class="news-meta"><span>2025年11月29日</span></div>
+                        <div class="news-pills"><span class="news-pill">AI</span><span class="news-pill">Coding</span></div>
+                        <a href="#" class="news-read-more">查看更多 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>
+                    </div>
+                </div>
+            </div>
+            <div class="card news-item">
+                <div class="border-beam"></div>
+                <div class="card-inner">
+                    <div class="news-thumb">
+                        <div class="news-badge">CMS</div>
+                        <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=600&q=80" alt="News">
+                    </div>
+                    <div class="news-card-content">
+                        <h3 class="news-card-title">Headless CMS: Directus 與 Payload 對決</h3>
+                        <p class="news-card-desc">深入分析現代化後端架構的選型建議，為您的專案找到最佳搭檔。</p>
+                        <div class="news-meta"><span>2025年11月23日</span></div>
+                        <div class="news-pills"><span class="news-pill">Nextjs</span><span class="news-pill">CMS</span></div>
+                        <a href="#" class="news-read-more">查看更多 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. Solutions Section -->
+    <section class="sol-section">
+        <div class="sol-container" id="sol-main-container">
+            <div class="sol-header">
+                <p>依角色劃分的資源</p>
+                <h2>徹底改變您的工作方式</h2>
+            </div>
+            <div class="sol-tabs">
+                <button class="sol-tab-btn" data-filter="it">IT 專業人員</button>
+                <button class="sol-tab-btn" data-filter="dev">開發人員</button>
+                <button class="sol-tab-btn active" data-filter="analyst">資料分析師</button>
+                <button class="sol-tab-btn" data-filter="business">商務領導者</button>
+            </div>
+            <div id="sol-tab-content" class="sol-content-area"></div>
+        </div>
+    </section>
+
+    <!-- 9. Social Section -->
+    <section class="social-section">
+        <div class="social-header">
+            <h2 class="social-title">社群動態</h2>
+        </div>
+        <div class="social-marquee-wrapper">
+            <div class="social-track social-scroll-left" id="social-track"></div>
+        </div>
+    </section>
+
+    <!-- ================= CONTACT CTA SECTION (無縫跑馬燈版) ================= -->
+    <section class="relative bg-[#00b2e3] overflow-hidden rounded-t-[3rem] md:rounded-t-[5rem] pt-24 pb-12">
+        <!-- 背景波浪線條 -->
+        <div class="absolute inset-0 opacity-20 pointer-events-none">
+            <svg class="w-full h-full" viewBox="0 0 1440 400" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M0,100 C200,150 400,50 600,100 C800,150 1000,50 1200,100 C1400,150 1600,50 1800,100" stroke="white" stroke-width="2" fill="none" />
+                <path d="M0,200 C200,250 400,150 600,200 C800,250 1000,150 1200,200 C1400,250 1600,150 1800,200" stroke="white" stroke-width="2" fill="none" />
+                <path d="M0,300 C200,350 400,250 600,300 C800,350 1000,150 1200,300 C1400,350 1600,250 1800,300" stroke="white" stroke-width="2" fill="none" />
+            </svg>
+        </div>
+
+        <div class="relative z-10">
+            <!-- 無縫捲動文字容器 -->
+            <div class="flex overflow-hidden select-none group border-y border-white/10 py-6">
+                <!-- 第一組文字 -->
+                <div class="animate-scroll flex whitespace-nowrap items-center shrink-0">
+                    <span class="text-5xl md:text-8xl font-black tracking-tighter flex items-center">
+                        <span class="text-white ml-10">LET'S CREATE</span>
+                        <span class="text-[#0f172a] ml-10">SOMETHING AWESOME</span>
+                        <span class="text-white ml-10">TOGETHER</span>
+                        <i data-lucide="sparkles" class="w-12 h-12 text-white ml-10 fill-white"></i>
+                    </span>
+                    <span class="text-5xl md:text-8xl font-black tracking-tighter flex items-center">
+                        <span class="text-white ml-10">LET'S CREATE</span>
+                        <span class="text-[#0f172a] ml-10">SOMETHING AWESOME</span>
+                        <span class="text-white ml-10">TOGETHER</span>
+                        <i data-lucide="sparkles" class="w-12 h-12 text-white ml-10 fill-white"></i>
+                    </span>
+                </div>
+                <!-- 第二組文字 (完全一樣，用來銜接) -->
+                <div class="animate-scroll flex whitespace-nowrap items-center shrink-0">
+                    <span class="text-5xl md:text-8xl font-black tracking-tighter flex items-center">
+                        <span class="text-white ml-10">LET'S CREATE</span>
+                        <span class="text-[#0f172a] ml-10">SOMETHING AWESOME</span>
+                        <span class="text-white ml-10">TOGETHER</span>
+                        <i data-lucide="sparkles" class="w-12 h-12 text-white ml-10 fill-white"></i>
+                    </span>
+                    <span class="text-5xl md:text-8xl font-black tracking-tighter flex items-center">
+                        <span class="text-white ml-10">LET'S CREATE</span>
+                        <span class="text-[#0f172a] ml-10">SOMETHING AWESOME</span>
+                        <span class="text-white ml-10">TOGETHER</span>
+                        <i data-lucide="sparkles" class="w-12 h-12 text-white ml-10 fill-white"></i>
+                    </span>
+                </div>
+            </div>
+
+            <!-- 聯絡按鈕 -->
+            <div class="mt-16 flex justify-center">
+                <a href="#contact" class="group relative px-10 py-4 rounded-full bg-slate-900 text-white font-bold hover:bg-white hover:text-[#00b2e3] transition-all duration-300 shadow-2xl flex items-center gap-3">
+                    Let's talk!
+                    <i data-lucide="arrow-up-right" class="w-5 h-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <style>
+        /* 核心無縫捲動動畫 */
+        @keyframes scroll {
+            from { transform: translateX(0); }
+            to { transform: translateX(-100%); }
+        }
+        
+        .animate-scroll {
+            animation: scroll 30s linear infinite;
+        }
+
+        /* 滑鼠懸停時暫停動畫 */
+        .group:hover .animate-scroll {
+            animation-play-state: paused;
+        }
+
+        /* 確保字體足夠粗 */
+        .font-black {
+            font-weight: 900;
+        }
+    </style>
+
+    <!-- ================= FOOTER (亮藍色主題) ================= -->
+    <footer class="bg-[#00b2e3] pt-20 pb-10 relative z-10 text-white/90 text-sm font-medium">
+        <div class="container mx-auto px-6 max-w-7xl">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-10 mb-16">
+                <!-- Column 1: Info -->
+                <div class="col-span-2 md:col-span-1">
+                    <div class="flex items-center gap-2 mb-6">
+                        <img src="assets/logo.png" alt="Gamania CloudForce" class="h-8 brightness-0 invert"> 
+                    </div>
+                    <p class="leading-relaxed text-white/80">
+                        Next-generation cloud infrastructure and security solutions for modern enterprises.
+                    </p>
+                </div>
+                
+                <!-- Column 2 -->
+                <div>
+                    <h4 class="font-bold text-white mb-8 text-base">Platform</h4>
+                    <ul class="space-y-4">
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Infrastructure</a></li>
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Security</a></li>
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Integrations</a></li>
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Compliance</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 3 -->
+                <div>
+                    <h4 class="font-bold text-white mb-8 text-base">Company</h4>
+                    <ul class="space-y-4">
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">About Us</a></li>
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Careers</a></li>
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Blog</a></li>
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Contact</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 4 -->
+                <div>
+                    <h4 class="font-bold text-white mb-8 text-base">Legal</h4>
+                    <ul class="space-y-4">
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Terms of Service</a></li>
+                        <li><a href="#" class="hover:text-slate-900 transition-colors">Cookie Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Bottom Copyright -->
+            <div class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-white/20">
+                <p class="text-white/70">© 2024 CloudForge Inc. All rights reserved.</p>
+                <div class="flex gap-6 mt-6 md:mt-0">
+                    <div class="w-9 h-9 border border-white/30 rounded-full hover:bg-white hover:text-[#00b2e3] cursor-pointer transition-all flex items-center justify-center text-white">
+                        <i data-lucide="facebook" class="w-4 h-4"></i>
+                    </div>
+                    <div class="w-9 h-9 border border-white/30 rounded-full hover:bg-white hover:text-[#00b2e3] cursor-pointer transition-all flex items-center justify-center text-white">
+                        <i data-lucide="linkedin" class="w-4 h-4"></i>
+                    </div>
+                    <div class="w-9 h-9 border border-white/30 rounded-full hover:bg-white hover:text-[#00b2e3] cursor-pointer transition-all flex items-center justify-center text-white">
+                        <i data-lucide="twitter" class="w-4 h-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 初始化 Lucide 圖標
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+
+        function toggleSearch(show) {
+            const overlay = document.getElementById('search-overlay');
+            overlay.classList.toggle('hidden', !show);
+            overlay.classList.toggle('flex', show);
+            if(show) document.querySelector('#search-overlay input').focus();
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const icon = document.getElementById('mobile-icon');
+            const isHidden = menu.classList.toggle('hidden');
+            document.body.style.overflow = isHidden ? 'auto' : 'hidden'; 
+            icon.setAttribute('data-lucide', isHidden ? 'menu' : 'x');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+        
+        // --- 1. Service Data ---
+        const serviceData = {
+            datacenter: [
+                { icon: "🏢", title: "國際級機房空間", desc: "符合 TIA-942 Rated 3 標準，提供高可用性電力與環境控制。" },
+                { icon: "⚡", title: "混合雲互聯", desc: "本地機房與主流公有雲的高速專線連接。" },
+                { icon: "🛠️", title: "全天候技術支援", desc: "專業運維團隊 24/7 在線監控。" }
+            ],
+            security: [
+                { icon: "🛡️", title: "DDoS 防護", desc: "有效抵禦大規模流量攻擊。" },
+                { icon: "🔍", title: "弱點掃描", desc: "深層發掘並修補安全漏洞。" },
+                { icon: "🔐", title: "資安合規", desc: "協助企業符合國際認證規範。" }
+            ],
+            cloud: [
+                { icon: "☁️", title: "自動化伸縮", desc: "根據即時流量動態調整資源。" },
+                { icon: "📊", title: "雲端成本優化", desc: "協助企業極大化雲端投資回報率。" },
+                { icon: "🔄", title: "跨雲遷移", desc: "無痛將現有架構遷移至雲端。" }
+            ]
+        };
+
+        function renderServices(filter) {
+            const grid = document.getElementById('service-grid');
+            if(!grid) return;
+            const data = serviceData[filter];
+            grid.style.opacity = 0;
+            grid.style.transform = "translateY(20px)";
+            setTimeout(() => {
+                grid.innerHTML = data.map(item => `
+                    <div class="card">
+                        <div class="border-beam"></div>
+                        <div class="card-inner">
+                            <div class="card-image">${item.icon}</div>
+                            <div class="card-title">${item.title}</div>
+                            <div class="card-desc">${item.desc}</div>
+                            <div class="card-arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                        </div>
+                    </div>
+                `).join('');
+                grid.style.opacity = 1;
+                grid.style.transform = "translateY(0)";
+                applySpotlight('.card');
+            }, 400);
+        }
+
+        // --- 2. Solution Tabs Data ---
+        const solTabData = {
+            it: { desc: "專為 IT 專業人員打造的雲端基礎設施管理方案。", cta: "探索企業級運維工具", img: "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=800&q=80" },
+            dev: { desc: "提供現代化框架與開發工具，加速您的開發流程。", cta: "開始開發應用程式", img: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&q=80&w=1200" },
+            analyst: { desc: "透過端對端雲端分析解決方案，讓資料發揮更大的價值。", cta: "探索資料分析", img: "https://images.unsplash.com/photo-1551434678-e076c223a692?auto=format&fit=crop&q=80&w=1200" },
+            business: { desc: "將戰略願景轉化為實際業務價值，提升組織效能。", cta: "查看商務方案", img: "https://images.unsplash.com/photo-1542744094-3a31f272c490?auto=format&fit=crop&q=80&w=1200" }
+        };
+
+        function updateSolUI(filter) {
+            const data = solTabData[filter];
+            const contentBox = document.getElementById('sol-tab-content');
+            if(!contentBox) return;
+            contentBox.style.opacity = 0;
+            setTimeout(() => {
+                contentBox.innerHTML = `
+                    <div class="sol-desc">${data.desc}</div>
+                    <a href="#" class="sol-cta">
+                        ${data.cta}
+                        <div class="sol-cta-arrow">
+                            <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </div>
+                    </a>
+                    <div class="sol-img-container"><img src="${data.img}" alt="${filter}"></div>
+                `;
+                contentBox.style.opacity = 1;
+            }, 200);
+        }
+
+        // --- 3. Carousel Logic ---
+        function animateCarousel() {
+            const carouselSection = document.getElementById('carousel-scroll-target');
+            const carouselTrack = document.getElementById('carousel-track');
+            const carouselCards = document.querySelectorAll('.track-carousel .project-card');
+            
+            if(!carouselSection || !carouselTrack) return;
+
+            const sectionTop = carouselSection.offsetTop;
+            const sectionHeight = carouselSection.offsetHeight;
+            const windowHeight = window.innerHeight;
+            const scrollY = window.scrollY;
+
+            let progress = (scrollY - sectionTop) / (sectionHeight - windowHeight);
+            progress = Math.max(0, Math.min(progress, 1));
+
+            const windowWidth = window.innerWidth;
+            const trackWidth = carouselTrack.scrollWidth;
+            
+            const totalMove = trackWidth - windowWidth + (windowWidth * 0.4); 
+            const translateX = -(progress * totalMove) + (windowWidth * 0.2); 
+            carouselTrack.style.transform = `translateX(${translateX}px)`;
+
+            const centerX = windowWidth / 2;
+            carouselCards.forEach(card => {
+                const rect = card.getBoundingClientRect();
+                const cardCenter = rect.left + rect.width / 2;
+                const dist = Math.abs(centerX - cardCenter);
+                
+                let blurAmount = (dist / windowWidth) * 15;
+                let brightness = 1 - (dist / windowWidth) * 0.5;
+                brightness = Math.max(0.6, Math.min(brightness, 1));
+                let scale = 1 - (dist / windowWidth) * 0.2;
+                scale = Math.max(0.85, Math.min(scale, 1));
+
+                card.style.filter = `blur(${blurAmount}px) brightness(${brightness})`;
+                card.style.transform = `scale(${scale})`;
+
+                const phone = card.querySelector('.phone-mockup');
+                if (phone) {
+                    const parallax = (cardCenter - centerX) * 0.08;
+                    phone.style.transform = `translateX(${parallax}px) rotate(-2deg)`;
+                }
+            });
+        }
+
+        // --- 4. Spotlight Interaction ---
+        function applySpotlight(selector, varPrefix = "--") {
+            document.querySelectorAll(selector).forEach(el => {
+                el.onmousemove = (e) => {
+                    const rect = el.getBoundingClientRect();
+                    el.style.setProperty(`${varPrefix}mouse-x`, `${e.clientX - rect.left}px`);
+                    el.style.setProperty(`${varPrefix}mouse-y`, `${e.clientY - rect.top}px`);
+                };
+            });
+        }
+
+        // --- 5. Logic Initialization ---
+        window.addEventListener('load', () => {
+            // Loader 隱藏動畫
+            gsap.to("#loader-screen", { 
+                opacity: 0, 
+                duration: 0.8,
+                onComplete: () => { 
+                    document.getElementById('loader-screen').style.display = 'none'; 
+                    const revealText = document.querySelector('.gradient-text-reveal');
+                    if(revealText) revealText.classList.add('in-view');
+                }
+            });
+
+            // 初始化各項功能
+            renderServices('datacenter');
+            updateSolUI('analyst');
+            applySpotlight('.news-item');
+            applySpotlight('.sol-container'); 
+
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderServices(btn.dataset.filter);
+            });
+
+            document.querySelectorAll('.sol-tab-btn').forEach(btn => btn.onclick = () => {
+                document.querySelectorAll('.sol-tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                updateSolUI(btn.dataset.filter);
+            });
+
+            document.querySelectorAll('.accordion-header').forEach(h => h.onclick = () => h.parentElement.classList.toggle('active'));
+
+            // 合作夥伴 Track
+            const logoUrls = Array.from({length: 8}, (_, i) => `https://placehold.co/80x80/f3f3f3/00b2e3?text=${String.fromCharCode(65+i)}`);
+            ['track-1', 'track-2'].forEach(id => {
+                const track = document.getElementById(id);
+                if(track) {
+                    for(let i=0; i<6; i++) logoUrls.forEach(url => {
+                        const div = document.createElement('div'); div.className = 'logo-item';
+                        div.innerHTML = `<img src="${url}">`; track.appendChild(div);
+                    });
+                }
+            });
+
+            // 社群 Track
+            const socialData = [
+                { img: "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&w=800&q=80", type: "Youtube", title: "掌握 2025 年 AI 的最新發展公告" },
+                { img: "https://images.unsplash.com/photo-1614728263952-84ea256f9679?auto=format&fit=crop&w=800&q=80", type: "Instagram", title: "未來數位藝術的無限可能" },
+                { img: "https://images.unsplash.com/photo-1551434678-e076c223a692?auto=format&fit=crop&q=80&w=1200", type: "Podcast", title: "Web 3.0：科技與創新的深度對話" },
+                { img: "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=800&q=80", type: "Youtube", title: "大型語言模型如何改變我們的生活" }
+            ];
+            const socialTrack = document.getElementById('social-track');
+            if(socialTrack) {
+                [...socialData, ...socialData].forEach(item => {
+                    const div = document.createElement('div'); div.className = 'social-item';
+                    div.innerHTML = `<div class="social-tag">${item.type}</div><img src="${item.img}"><div class="social-info"><h3 class="social-card-title">${item.title}</h3></div><div class="social-card-cta"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+                    socialTrack.appendChild(div);
+                });
+            }
+
+            animateCarousel();
+        });
+
+        window.addEventListener('scroll', () => {
+            animateCarousel();
+
+            document.querySelectorAll('.stack-card').forEach((card, index, arr) => {
+                if (index < arr.length - 1) {
+                    const next = arr[index + 1].getBoundingClientRect();
+                    const inner = card.querySelector('.stack-card-inner');
+                    if (next.top < window.innerHeight) {
+                        const prog = 1 - (next.top / window.innerHeight);
+                        inner.style.transform = `scale(${1 - prog * 0.05})`;
+                        inner.style.filter = `brightness(${1 - prog * 0.2})`;
+                    }
+                }
+            });
+        });
+        // 1. 初始化滑鼠跟隨光暈與粒子互動
+document.addEventListener('mousemove', (e) => {
+    const mouseX = e.clientX;
+    const mouseY = e.clientY;
+    
+    // 獲取物件
+    const mouseGlow = document.getElementById('mouse-glow');
+    const particles = document.querySelectorAll('.particle-item');
+
+    // A. 處理滑鼠大光暈 (原本的功能)
+    if (mouseGlow) {
+        gsap.to(mouseGlow, {
+            x: mouseX,
+            y: mouseY,
+            opacity: 1,
+            duration: 0.5,
+            ease: "power2.out"
+        });
+    }
+
+    // B. 處理背景粒子互動 (漣漪效果)
+    particles.forEach(particle => {
+        const rect = particle.getBoundingClientRect();
+        // 計算粒子目前的中心點
+        const pX = rect.left + rect.width / 2;
+        const pY = rect.top + rect.height / 2;
+
+        const dx = mouseX - pX;
+        const dy = mouseY - pY;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const activeRadius = 400; // 滑鼠靠近到 400px 內會開始觸發
+
+        if (distance < activeRadius) {
+            // 計算推開的力量
+            const force = (activeRadius - distance) / activeRadius;
+            const moveX = dx * force * 0.6; // 數值越大推得越遠
+            const moveY = dy * force * 0.6;
+
+            gsap.to(particle, {
+                x: -moveX,
+                y: -moveY,
+                scale: 1.5,     // [加大放大倍率] 從 1.2 改為 1.5，視覺膨脹感更強
+                opacity: 0.8,   // [加大亮度] 從 0.5 改為 0.8，滑過時會明顯閃亮
+                duration: 0.4,  // [縮短時間] 讓反應更靈敏、更有衝擊感
+                ease: "power2.out"
+            });
+        } else {
+            // 離開範圍後回到原位
+            gsap.to(particle, {
+                x: 0,
+                y: 0,
+                scale: 1,
+                opacity: 0.2,
+                duration: 2,
+                ease: "elastic.out(1, 0.3)" // [加入彈性] 回彈時有一點點像果凍晃動感
+            });
+        }
+    });
+});
+
+    </script>
+</body>
+</html>
